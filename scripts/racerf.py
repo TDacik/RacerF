@@ -84,14 +84,20 @@ class Runner:
             "-no-warn-signed-overflow",
         ]
 
+        # This is a hack which should be removed after pthread_once instrumentation
+        # is done in a dedicated preprocessing pass
+        pthread_models_path = os.path.join(self.models_path, "__racerf_pthread.h")
+        if source_file.endswith(".i"):
+            pthread_models = []
+        else:
+            pthread_models = [f'-cpp-extra-args="-include{pthread_models_path}"']
+
         cmd = [
             self.framac_path,
             f'-cpp-extra-args="-include'
             + os.path.join(self.models_path, "__racerf_atomic_typedefs.h")
             + '"',
-            f'-cpp-extra-args="-include'
-            + os.path.join(self.models_path, "__racerf_pthread.h")
-            + '"',
+            *pthread_models,
             # Needs to be added directly, not with '-include'!
             os.path.join(self.libc_path, "stdlib.h"),
             "-racer",
