@@ -189,6 +189,10 @@ module Make (ValueAnalysis : VALUE_ANALYSIS) = struct
   open Result
   open Context
 
+  let eval_expr ctx stmt expr =
+    ValueAnalysis.eval_expr_concretised ~callstack:ctx.callstack stmt expr
+    |> List.filter (fun (b, o) -> not @@ Base.is_null b)
+
   let check_lock_values stmt expr values =
     let is_escaping_local (b, _) = Base.is_any_local b && EscapeAnalysis.may_escape b in
     if values = [] then Imprecision.add (Lock (stmt, expr))
@@ -197,7 +201,7 @@ module Make (ValueAnalysis : VALUE_ANALYSIS) = struct
       | None -> ()
 
   let update_on_once_start ctx res stmt control =
-    let values = ValueAnalysis.eval_expr_concretised ~callstack:ctx.callstack stmt control in
+    let values = eval_expr ctx stmt control in
     (* TODO: provide some information that this is an abstract lock *)
     check_lock_values stmt control values;
     let controls =
@@ -206,7 +210,7 @@ module Make (ValueAnalysis : VALUE_ANALYSIS) = struct
     Lock.PowerSet.add_each ctx.lockset controls, res
 
   let update_on_once_end ctx res stmt control =
-    let values = ValueAnalysis.eval_expr_concretised ~callstack:ctx.callstack stmt control in
+    let values = eval_expr ctx stmt control in
     let locks = List.map (fun (b, o) ->
         Lock.mk_once_running ~callstack:ctx.callstack b o,
         Lock.mk_once_finished ~callstack:ctx.callstack b o
@@ -221,7 +225,7 @@ module Make (ValueAnalysis : VALUE_ANALYSIS) = struct
       Lock.PowerSet.singleton ctx.lockset, res
 
   let rec update_on_lock ctx res stmt expr properties status =
-    let lock_values = ValueAnalysis.eval_expr_concretised ~callstack:ctx.callstack stmt expr in
+    let lock_values = eval_expr ctx stmt expr in
     check_lock_values stmt expr lock_values;
 
     let callstack = Callstack.push_event stmt ctx.callstack in
@@ -237,7 +241,7 @@ module Make (ValueAnalysis : VALUE_ANALYSIS) = struct
     lss, {res with lock_graph = lock_graph}
 
   and update_on_unlock ctx res stmt expr =
-    let lock_values = ValueAnalysis.eval_expr_concretised ~callstack:ctx.callstack stmt expr in
+    let lock_values = eval_expr ctx stmt expr in
 
     (*let inter = Lockset.intersection ctx.lockset (Lockset.of_list lockvalues)
     (if Lockset.is_empty inter then
