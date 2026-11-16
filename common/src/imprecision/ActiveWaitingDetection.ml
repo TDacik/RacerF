@@ -45,6 +45,7 @@ and check_stmt visited_fns stmt =
    List.for_all check stmts
  | Loop (_, b, _, _, _) -> List.for_all check b.bstmts
  | Instr (Skip _) -> true
+ | Instr (Asm _) -> true
  | Instr (Call (_, Var v, _, _)) -> 
    ConcurrencyModel.is_atomic_fn v || is_pure_function visited_fns v
  | Instr (Local_init (_, init, _)) when CIL_utils.is_constant_init init -> true
