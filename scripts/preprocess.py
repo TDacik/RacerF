@@ -10,6 +10,7 @@ from tempfile import mkdtemp
 translation = [
     ("__float128", "float"),
     ("__alignof(", "__alignof__("),
+    ("pthread_once(", "__racerf_pthread_once("),
 ]
 
 # Frama-C does not support variable length arrays at non-final fields. We replace them by
