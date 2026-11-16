@@ -107,15 +107,15 @@ def preprocess(string):
                     print("  ==> ", new_line)
 
             # Remove overloading
-            # cnt = 0
-            # for fn in gcc_overloaded_fns:
-            #    pattern = re.compile(r".*" + fn + r"\(.*\);")
-            #    m = re.match(pattern, new_line)
-            #    if m is not None:
-            #        fn_new = fn + "_" + str(cnt)
-            #        cnt +=1
-            #        print(fn, " ==> ", fn_new)
-            #        new_line = new_line.replace(fn, fn_new)
+            cnt = 0
+            for fn in gcc_overloaded_fns:
+                pattern = re.compile(r".*" + fn + r"\(.*\);")
+                m = re.match(pattern, new_line)
+                if m is not None:
+                    fn_new = fn + "_" + str(cnt)
+                    cnt +=1
+                    print(fn, " ==> ", fn_new)
+                    new_line = new_line.replace(fn, fn_new)
 
         res.append(new_line)
 
