@@ -5,6 +5,8 @@
  *
  * Author: Tomas Dacik (idacik@fit.vut.cz), 2026 *)
 
+open Cil_types
+
 let is_atomic_type typ = Ast_types.has_attribute Constants.racerf_atomic_attr typ
 
 let is_fully_atomic_type typ =
@@ -21,13 +23,26 @@ let concretise_zone_aux fn zone =
   ) zone []
   with Abstract_interp.Error_Top -> []
 
-let filter_offsets base typ offsets =
-  Imprecision.add (Imprecision.AtomicAttr base);
-  offsets
-
-  (*match typ.tnode with
+let rec filter_offsets base typ offsets =
+  match typ.tnode with
   | TComp { cstruct = true; cfields = Some fields; _ } ->
-  | _ -> offsets*)
+    List.fold_left (remove_atomic_fields base) offsets fields
+  | TComp _ -> (
+    Imprecision.add (Imprecision.AtomicAttr base);
+    offsets)
+  | _ -> offsets
+
+and remove_atomic_fields base offsets field =
+  if is_fully_atomic_type field.ftype
+  then
+    let offset, size = Cil.fieldBitsOffset field in
+    let field_interval = Int_Intervals.inject_bounds (Z.of_int offset) (Z.of_int size) in
+    let _ = Format.printf "Whole %a" Int_Intervals.pretty offsets in
+    let _ = Format.printf "Removing %a in base %a" Int_Intervals.pretty field_interval  Base.pretty base in
+    Int_Intervals.diff offsets field_interval
+  else if Ast_types.has_attribute_memory_block Constants.racerf_atomic_attr field.ftype
+  then filter_offsets base field.ftype offsets
+  else offsets
 
 let filter_atomic (base, offsets) = match Base.typeof base with
   | Some t when is_fully_atomic_type t -> None
